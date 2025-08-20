@@ -32,10 +32,10 @@ public class Collaborator extends BaseEntity {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    private final Set<ProjectRoles> projectRolesSet = new HashSet<>();
+    private Set<ProjectRoles> projectRolesSet = new HashSet<>();
 
     @ManyToMany
-    private final Set<Task> tasks = new HashSet<>();
+    private Set<Task> tasks = new HashSet<>();
 
     @Override
     public String toString() {

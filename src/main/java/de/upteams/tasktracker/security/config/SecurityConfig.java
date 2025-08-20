@@ -68,7 +68,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(AbstractHttpConfigurer::disable)
+              /*  .cors(AbstractHttpConfigurer::disable) */
+                // ВКЛЮЧАЕМ CORS, чтобы заработал CorsConfigurationSource
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
@@ -80,12 +83,20 @@ public class SecurityConfig {
 
                         // Register/confirmation
                         .requestMatchers(HttpMethod.POST, "/api/v1/users/register").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/users/confirm/{code}").permitAll()
+                      /*  .requestMatchers(HttpMethod.GET, "/api/v1/users/confirm/{code}").permitAll() */
+                        .requestMatchers(HttpMethod.GET,  "/api/v1/users/confirm/**").permitAll() // <- важно: ** иначе не пропустит без пароля
 
                         // авторизация пользователя
-                        .requestMatchers(HttpMethod.POST, "api/v1/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "api/v1/auth/refresh-token").permitAll()
-                        .requestMatchers(HttpMethod.POST, "api/v1/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh-token").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").permitAll()
+
+                        // Coupon request (публичный)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/coupons/request").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/coupons/request").permitAll()
+
+
+                        .requestMatchers("/error").permitAll()
 
                         .anyRequest().authenticated()
                 )

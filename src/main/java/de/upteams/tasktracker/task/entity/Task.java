@@ -53,7 +53,7 @@ public class Task extends BaseEntity {
             joinColumns = @JoinColumn(name = "task_id"),
             inverseJoinColumns = @JoinColumn(name = "user_id")
     )
-    private final Set<Collaborator> executors = new HashSet<>();
+    private Set<Collaborator> executors = new HashSet<>();
 
     public Task(String title, String description, Project project) {
         this.title = title;

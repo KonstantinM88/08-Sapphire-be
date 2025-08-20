@@ -1,16 +1,18 @@
 spring:
   application:
     name: Task Tracker
+
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     database-platform: org.hibernate.dialect.MySQL8Dialect
     hibernate:
       ddl-auto: update
+      dialect: org.hibernate.dialect.MySQLDialect
 
   mail:
     username: ${EMAIL_USERNAME}
@@ -52,3 +54,12 @@ jwt:
 springdoc:
   swagger-ui:
     with-credentials: true
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.springframework.web: INFO
+
+

@@ -62,3 +62,45 @@ Thumbs.db                             # Windows Explorer
 # Custom
 # =========================
 .fastRequest/
+
+# === Java артефакты ===
+*.class
+*.war
+*.ear
+*.jmod
+
+# === Бинарники и дампы ===
+*.bin
+*.dump
+
+# === VM crash / отладка ===
+hs_err_pid*.log
+replay_pid*.log
+
+# === Покрытие/отчёты (если вдруг не в build/) ===
+jacoco.exec
+/jacoco/
+/coverage/
+/build/reports/
+
+# === Локальные переменные окружения/секреты ===
+*.env
+.env.*
+application-local.properties
+application-local.yml
+application-dev-local.yml
+
+# === Docker/локальный рантайм ===
+*.pid
+.docker/
+docker-data/
+
+# === Maven (на всякий случай) ===
+target/
+
+# === ОС (дополнительно к Thumbs.db) ===
+Desktop.ini
+$RECYCLE.BIN/
+
+
+

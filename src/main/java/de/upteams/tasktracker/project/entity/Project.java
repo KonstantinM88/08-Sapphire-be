@@ -55,7 +55,7 @@ public class Project extends BaseEntity {
     private Set<Collaborator> projectTeam = new HashSet<>();
 
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL)
-    private final Set<Task> tasks = new HashSet<>();
+    private Set<Task> tasks = new HashSet<>();
 
     public Project(String title, String description, AppUser owner) {
         this.title = title;

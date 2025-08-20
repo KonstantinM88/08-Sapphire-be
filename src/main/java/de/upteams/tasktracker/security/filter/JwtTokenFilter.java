@@ -30,6 +30,37 @@ public class JwtTokenFilter extends OncePerRequestFilter {
     private final CustomUserDetailsService userDetailsService;
     private final JwtTokenService jwtTokenService;
 
+    // ---------- (1) ИСКЛЮЧЕНИЯ ДЛЯ ПУБЛИЧНЫХ ПУТЕЙ ----------
+    // Если запрос совпадает с одним из публичных путей, фильтр НЕ запускается
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        final String p = request.getServletPath();
+        final String m = request.getMethod();
+
+        // Public coupon endpoint
+        if ("POST".equals(m) && ("/api/v1/coupons/request".equals(p) || "/api/v1/coupons/request/".equals(p))) return true;
+        if ("GET".equals(m) && ("/api/v1/coupons/request".equals(p) || "/api/v1/coupons/request/".equals(p))) return true;
+
+        // Auth / registration
+        if ("POST".equals(m) && "/api/v1/auth/login".equals(p)) return true;
+        if ("POST".equals(m) && "/api/v1/auth/refresh-token".equals(p)) return true;
+        if ("POST".equals(m) && "/api/v1/auth/logout".equals(p)) return true;
+        if ("POST".equals(m) && "/api/v1/users/register".equals(p)) return true;
+        if ("GET".equals(m)  && p.startsWith("/api/v1/users/confirm/")) return true;
+
+
+
+        // Swagger
+        if ("GET".equals(m) && (p.startsWith("/v3/api-docs") || p.startsWith("/swagger-ui") || "/swagger-ui.html".equals(p))) return true;
+
+        // System error path
+        if ("/error".equals(p)) return true;
+
+        return false;
+    }
+
+    // ---------------------------------------------------------
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -54,10 +85,16 @@ public class JwtTokenFilter extends OncePerRequestFilter {
 
                 }
             } catch (ExpiredJwtException ex) {
+                // ---------- (2) БОЛЬШЕ НЕ ОТДАЁМ 401 ИЗ ФИЛЬТРА ----------
                 SecurityContextHolder.clearContext();
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                return;
+                // Никакого response.setStatus(401) и return; — просто пропускаем дальше
+            } catch (Exception ex) {
+                // Любая другая ошибка парсинга/валидации токена — не аутентифицируем и идём дальше
+                SecurityContextHolder.clearContext();
             }
+            /*    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;     */
+
         }
 
         filterChain.doFilter(request, response);
