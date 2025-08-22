@@ -102,5 +102,8 @@ target/
 Desktop.ini
 $RECYCLE.BIN/
 
-
+http-client.env.json
+requests/
+*.http
+req.json
 
