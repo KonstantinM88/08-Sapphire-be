@@ -93,7 +93,7 @@ public class SecurityConfig {
 
                         // Coupon request (публичный)
                         .requestMatchers(HttpMethod.POST, "/api/v1/coupons/request").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/coupons/request").permitAll()
+
 
 
                         .requestMatchers("/error").permitAll()
