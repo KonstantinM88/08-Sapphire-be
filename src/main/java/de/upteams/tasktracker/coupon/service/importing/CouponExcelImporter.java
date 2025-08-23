@@ -1,5 +1,6 @@
 package de.upteams.tasktracker.coupon.service.importing;
 
+import de.upteams.tasktracker.coupon.dto.CouponResponseDto;
 import de.upteams.tasktracker.coupon.dto.CouponRowDto;
 import de.upteams.tasktracker.coupon.dto.report.ImportErrorCode;
 import de.upteams.tasktracker.coupon.dto.report.ImportReport;
@@ -9,6 +10,7 @@ import de.upteams.tasktracker.coupon.entity.CouponStatus;
 import de.upteams.tasktracker.coupon.exception.CouponImportException;
 import de.upteams.tasktracker.coupon.service.importing.utils.HeaderColumn;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +25,7 @@ import static de.upteams.tasktracker.coupon.service.importing.utils.ExcelRowRead
 import static de.upteams.tasktracker.coupon.service.importing.utils.ExcelValidation.*;
 import static de.upteams.tasktracker.coupon.service.importing.utils.ExcelValueParser.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CouponExcelImporter {
@@ -126,13 +129,23 @@ public class CouponExcelImporter {
 
             int errorCount = (int) couponRowResults.parallelStream().map(RowResult::errors).mapToLong(List::size).sum();
 
+            // TODO(strategy):
+            // Temporary persistence decision.
+            // In the future we must define a clear persistence strategy:
+            //  - ALL_OR_NOTHING: save only if the whole file has no errors (single transaction).
+            //  - APPROVAL_REQUIRED: stage parsed rows, persist only after manager approval.
+            //  - PARTIAL_SAVE: persist only valid rows, skip invalid ones.
+            //
+            // Depending on the chosen strategy we will refactor this flow.
+            // For now we save only when errorCount == 0.
             if (errorCount == 0) {
                 List<CouponRowDto> couponRowDtos = couponRowResults
                         .stream()
                         .map(RowResult::data)
                         .filter(Objects::nonNull)
                         .toList();
-                couponService.saveCoupons(couponRowDtos);
+                List<CouponResponseDto> saveResult = couponService.saveCoupons(couponRowDtos);
+                log.debug("Saved Rows: {}", saveResult);
             }
 
             return new ImportReport<>(

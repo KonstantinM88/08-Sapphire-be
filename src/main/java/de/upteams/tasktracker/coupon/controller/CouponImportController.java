@@ -14,15 +14,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
+@Schema(name = "CouponRow", description = "Single coupon row parsed from Excel")
 public interface CouponImportController {
 
 
     @Operation(
             summary = "Import coupons from Excel (XLSX)",
             description = """
-                    Expects a single-sheet XLSX with header in the first row:
-                    Code | State | Issued | Expires.
-                    Dates can be Excel dates or text (e.g. 2025-08-10, 10.08.2025, Aug 10, 2025).
+                    Accepts a single-sheet .xlsx with the header in the first row:\n
+                    Code | State | Issued | Expires.\n
+                    Dates can be Excel dates or text (2025-08-10, 10.08.2025, Aug 10, 2025).\n
+                    Only .xlsx files are accepted.\n
                     The response contains a per-row report with A1 cell addresses and error messages.
                     """
     )
@@ -33,8 +35,8 @@ public interface CouponImportController {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ImportReport.class),
-                            examples = @ExampleObject(
-                                    name = "Import report example",
+                            examples = {@ExampleObject(
+                                    name = "Import with errors report example",
                                     value = """
                                             {
                                               "reportVersion": "v0.01",
@@ -66,28 +68,104 @@ public interface CouponImportController {
                                               ]
                                             }
                                             """
-                            )
-                    )
+                            ),
+                                    @ExampleObject(
+                                            name = "Import without errors report example",
+                                            value = """
+                                                    {
+                                                      "reportVersion": "v0.01",
+                                                      "importName": "Import coupons",
+                                                      "sourceFileName": "coupons.xlsx",
+                                                      "startedAt": "2025-08-22T12:00:00",
+                                                      "finishedAt": "2025-08-22T12:00:01",
+                                                      "rowsInFile": 3,
+                                                      "errorCount": 0,
+                                                      "rows": [
+                                                        {
+                                                          "rowNumber": 1,
+                                                          "data": {
+                                                            "code": "ABC123",
+                                                            "issued": "2025-08-01",
+                                                            "expires": "2025-08-31",
+                                                            "status": "UNUSED"
+                                                          },
+                                                          "errors": [
+                                                          ]
+                                                        },
+                                                        {
+                                                          "rowNumber": 2,
+                                                          "data": {
+                                                            "code": "ABC123",
+                                                            "issued": "2025-08-01",
+                                                            "expires": "2025-08-31",
+                                                            "status": "UNUSED"
+                                                          },
+                                                          "errors": []
+                                                        }
+                                                      ]
+                                                    }
+                                                    """
+                                    ),
+                                    @ExampleObject(
+                                            name = "Import valid headers no rows",
+                                            value = """
+                                                    {
+                                                      "reportVersion": "v0.01",
+                                                      "importName": "Import coupons",
+                                                      "sourceFileName": "test_empty.xlsx",
+                                                      "startedAt": "2025-08-23T14:37:42.751808",
+                                                      "finishedAt": "2025-08-23T14:37:44.2059948",
+                                                      "rowsInFile": 0,
+                                                      "errorCount": 0,
+                                                      "rows": []
+                                                    }
+                                                    """
+                                    )
+                            })
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Invalid Excel file or header mismatch",
+                    description = "Invalid input or Excel read failure",
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ErrorResponseDto.class),
                             examples = {
-                                    @ExampleObject(
-                                            name = "No sheets",
-                                            value = """
-                                                    {"status":400,"error":"Workbook has no sheets"}
-                                                    """
-                                    ),
-                                    @ExampleObject(
-                                            name = "Header mismatch",
-                                            value = """
-                                                    {"status":400,"error":"Invalid header at column 2: expected 'State', got 'Status'"}
-                                                    """
-                                    )
+                                    @ExampleObject(name = "Empty file", value = """
+                                            {
+                                              "timestamp": "2025-04-26T10:00:00",
+                                              "status": 400,
+                                              "error": "Forbidden",
+                                              "message": "File is empty",
+                                              "path": "/api/v1/coupon/import"
+                                            }
+                                            """),
+                                    @ExampleObject(name = "Wrong extension", value = """
+                                            {
+                                              "timestamp": "2025-04-26T10:00:00",
+                                              "status": 400,
+                                              "error": "Forbidden",
+                                              "message": "Only .xlsx files are accepted",
+                                              "path": "/api/v1/coupon/import"
+                                            }
+                                            """),
+                                    @ExampleObject(name = "No sheets", value = """
+                                            {
+                                              "timestamp": "2025-04-26T10:00:00",
+                                              "status": 400,
+                                              "error": "Forbidden",
+                                              "message": "Workbook has no sheets",
+                                              "path": "/api/v1/coupon/import"
+                                            }
+                                            """),
+                                    @ExampleObject(name = "Header mismatch", value = """
+                                            {
+                                              "timestamp": "2025-04-26T10:00:00",
+                                              "status": 400,
+                                              "error": "Forbidden",
+                                              "message": "Invalid header at column 2: expected 'State', got 'Status'",
+                                              "path": "/api/v1/coupon/import"
+                                            }
+                                            """)
                             }
                     )
             )
@@ -100,8 +178,10 @@ public interface CouponImportController {
             @io.swagger.v3.oas.annotations.Parameter(
                     description = "XLSX file (single sheet) with header: Code | State | Issued | Expires",
                     required = true,
-                    content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
-                            schema = @Schema(type = "string", format = "binary"))
+                    content = @Content(
+                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            schema = @Schema(type = "string", format = "binary")
+                    )
             )
             @RequestPart("file")
             MultipartFile file) throws Exception;

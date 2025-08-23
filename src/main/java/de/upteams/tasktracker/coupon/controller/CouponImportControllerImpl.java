@@ -11,26 +11,35 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.util.Optional;
+import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api/v1/coupon/import")
 @AllArgsConstructor
 public class CouponImportControllerImpl implements CouponImportController {
 
+    private static final Pattern XLSX_EXT = Pattern.compile("(?i)\\.xlsx$");
+
     private final CouponExcelImporter reader;
 
     @Override
     public ImportReport<CouponRowDto> importCoupons(@RequestPart("file") MultipartFile file) {
-        if (file.isEmpty()) {
+        if (file == null || file.isEmpty()) {
             throw new RestApiException(HttpStatus.BAD_REQUEST, "File is empty");
         }
+        String name = Optional.ofNullable(file.getOriginalFilename()).orElse("");
+        if (!XLSX_EXT.matcher(name).find()) {
+            throw new RestApiException(HttpStatus.BAD_REQUEST, "Only .xlsx files are accepted");
+        }
+
 
         try (InputStream in = file.getInputStream()) {
             return reader.read(in, file.getOriginalFilename());
-        } catch (Exception e) {
-            throw new RestApiException(HttpStatus.BAD_REQUEST, e.getMessage());
-
+        } catch (IOException e) {
+            throw new RestApiException(HttpStatus.BAD_REQUEST, "Failed to read Excel file");
         }
     }
 }
