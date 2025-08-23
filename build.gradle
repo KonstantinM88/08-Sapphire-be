@@ -34,7 +34,7 @@ dependencies {
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
-    implementation 'org.apache.poi:poi-ooxml:5.2.5'
+    implementation 'org.apache.poi:poi-ooxml:5.4.0'
 
     // MapStruct — только на этапе компиляции
     implementation 'org.mapstruct:mapstruct:1.6.3'
