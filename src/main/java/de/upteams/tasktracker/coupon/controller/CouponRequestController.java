@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping(path = "/api/v1/coupons", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -28,4 +29,12 @@ public class CouponRequestController {
         var location = URI.create("/api/v1/coupons/" + saved.getId());
         return ResponseEntity.created(location).body(body);
     }
+    @GetMapping
+    public List<CouponRequestResponseDto> listAll() {
+        return service.findAll()
+                .stream()
+                .map(CouponRequestMapper::toResponseDto)
+                .toList();
+    }
+
 }
