@@ -93,6 +93,7 @@ public class SecurityConfig {
 
                         // Coupon request (публичный)
                         .requestMatchers(HttpMethod.POST, "/api/v1/coupons/request").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
 
 
@@ -112,7 +113,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cfg = new CorsConfiguration();
-        cfg.setAllowedOrigins(List.of("http://localhost:3000"));
+        cfg.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173"));
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("*"));
         cfg.setAllowCredentials(true);

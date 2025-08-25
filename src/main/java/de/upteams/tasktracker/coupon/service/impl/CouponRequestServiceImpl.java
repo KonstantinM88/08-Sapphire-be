@@ -5,6 +5,7 @@ import de.upteams.tasktracker.coupon.model.CouponRequest;
 import de.upteams.tasktracker.coupon.repository.CouponRequestRepository;
 import de.upteams.tasktracker.coupon.service.CouponRequestService;
 import de.upteams.tasktracker.coupon.utils.CouponRequestMapper;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,4 +24,12 @@ public class CouponRequestServiceImpl implements CouponRequestService {
         CouponRequest entity = CouponRequestMapper.toNewEntity(dto);
         return repository.save(entity);
     }
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<CouponRequest> findAll() {
+        return repository.findAll(
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+    }
+
 }
