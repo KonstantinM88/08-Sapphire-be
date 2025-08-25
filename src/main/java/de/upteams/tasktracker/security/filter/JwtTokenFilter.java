@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpHeaders;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,42 +37,54 @@ public class JwtTokenFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
-        String token = resolveToken(request);
+
+        // 1) Достаём токен (cookie или Authorization: Bearer)
+        final String token = resolveToken(request);
         final JwtTokenService.TokenType tokenType = JwtTokenService.TokenType.ACCESS;
 
-        if (StringUtils.isNoneBlank(token)) {
-            try {
-                if (jwtTokenService.validateToken(token, tokenType)) {
-                    final String username = jwtTokenService.getUsernameFromToken(token, tokenType);
-                    final UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
-                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(auth);
+        // 2) Нет токена — просто пропускаем дальше (анонимные/публичные пути обработает SecurityConfig)
+        if (StringUtils.isBlank(token)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
-                }
-            } catch (ExpiredJwtException ex) {
-                SecurityContextHolder.clearContext();
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                return;
+        // 3) Проверяем токен и, если валиден, помещаем аутентификацию в контекст
+        try {
+            if (jwtTokenService.validateToken(token, tokenType)) {
+                final String username = jwtTokenService.getUsernameFromToken(token, tokenType);
+                final UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+
+                final UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+                SecurityContextHolder.getContext().setAuthentication(auth);
             }
+        } catch (ExpiredJwtException ex) {
+            // 4) Просрочен — просто очищаем контекст и не отвечаем 401 прямо отсюда
+            SecurityContextHolder.clearContext();
+        } catch (Exception ex) {
+            // Любая ошибка парсинга/валидации — очищаем контекст и идём дальше
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
     }
 
     /**
-     * Extracts JWT token from Authorization header or cookie.
+     * Пытаемся найти токен сперва в cookie, затем в заголовке Authorization: Bearer ...
      */
     private String resolveToken(HttpServletRequest request) {
+        // cookie
         Cookie cookie = WebUtils.getCookie(request, ACCESS_TOKEN_COOKIE);
-        if (cookie != null) {
+        if (cookie != null && StringUtils.isNotBlank(cookie.getValue())) {
             return cookie.getValue();
-        } else {
-            return null;
         }
+        // Authorization header
+        String auth = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (StringUtils.isNotBlank(auth) && StringUtils.startsWith(auth, "Bearer ")) {
+            return auth.substring("Bearer ".length());
+        }
+        return null;
     }
 }
