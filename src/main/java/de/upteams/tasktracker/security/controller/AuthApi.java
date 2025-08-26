@@ -110,3 +110,4 @@ public interface AuthApi {
     @PostMapping("/logout")
     TokenResponseDto logout(HttpServletResponse response);
 }
+
