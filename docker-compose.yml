@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: tasktracker-app
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - BASE_URL=http://localhost:8080
+      - CONFIRMATION_EXPIRATION_DAYS=3
+      - DB_HOST=mysql-db
+      - DB_NAME=task_tracker
+      - DB_PASSWORD=password
+      - DB_PORT=3306
+      - DB_USERNAME=root
+      - EMAIL_PASSWORD=ycbd cyys odji ylvr
+      - EMAIL_USERNAME=internship-edu@upteams.de
+      - JWT_AT_LIVE_IN_MIN=15
+      - JWT_AT_SECRET=eW91ci0yNTYtYml0LXNlY3JldC1mb3ItYWNjZXNzLXRva2VuLTAxMjM0NTY3ODlhYmNkZWY=
+      - JWT_RT_LIVE_IN_MIN=43200
+      - JWT_RT_SECRET=eW91ci0yNTYtYml0LXNlY3JldC1mb3ItcmVmcmVzaC10b2tlbi1hYmNkZWYwMTIzNDU2Nzg5
+      - DO_SPACES_ACCESS_KEY=DO8014JYH3V8AKPVXJEA
+      - DO_SPACES_BUCKET=05-venus
+      - DO_SPACES_ENDPOINT=https://05-venus.fra1.digitaloceanspaces.com
+      - DO_SPACES_REGION=fra1
+      - DO_SPACES_SECRET_KEY=C/xNvMEAj/GqTDnQMDgX9CeSzGk9+DaqVP38XeyoHio
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
+  mysql-db:
+    image: mysql:8.0.36
+    container_name: tasktracker-mysql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: task_tracker
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
