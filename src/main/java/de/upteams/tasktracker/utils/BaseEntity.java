@@ -4,8 +4,10 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 
+import java.sql.Types;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -16,10 +18,12 @@ public abstract class BaseEntity implements EntityId {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @UuidGenerator
+    @JdbcTypeCode(Types.BINARY)
     @Column(
             name = "id",
             updatable = false,
-            nullable = false
+            nullable = false,
+            columnDefinition = "BINARY(16)"          // <— явно фиксируем тип в БД
     )
     @Setter(AccessLevel.NONE)
     protected UUID id;

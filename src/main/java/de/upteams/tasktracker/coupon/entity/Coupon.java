@@ -11,6 +11,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 
 @Entity
 @Getter
@@ -19,7 +22,8 @@ import java.time.LocalDate;
 @Table(
         name = "coupon",
         indexes = {
-                @Index(name = "ux_coupon_code", columnList = "code", unique = true)
+                @Index(name = "ux_coupon_code", columnList = "code", unique = true),
+                @Index(name = "idx_coupon_status", columnList = "status") // добавили, как в model-версии
         }
 )
 public class Coupon extends BaseEntity {
@@ -42,10 +46,15 @@ public class Coupon extends BaseEntity {
     @Column(name = "expire_date", nullable = false)
     private LocalDate expireDate;
 
-    public Coupon(String code,
-                  CouponStatus status,
-                  LocalDate issuedDate,
-                  LocalDate expireDate) {
+    /** Когда именно купон был выдан (помечен USED). */
+    @Column(name = "used_at")
+    private LocalDateTime usedAt;
+
+    /** Какой заявке выдан купон (ID заявки). */
+    @Column(name = "issued_to_request_id", columnDefinition = "BINARY(16)")
+    private UUID issuedToRequestId;
+
+    public Coupon(String code, CouponStatus status, LocalDate issuedDate, LocalDate expireDate) {
         this.code = code;
         this.status = status;
         this.issuedDate = issuedDate;
